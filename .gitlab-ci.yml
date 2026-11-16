@@ -13,3 +13,4 @@ include:
 variables:
   # Run the tests on the next major (Drupal 12) too.
   OPT_IN_TEST_NEXT_MAJOR: '1'
+  _AUTORUN_NEXT_MAJOR: 'all'

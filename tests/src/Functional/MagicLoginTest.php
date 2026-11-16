@@ -191,8 +191,11 @@ final class MagicLoginTest extends BrowserTestBase {
    * Removes per-request noise so two responses can be compared byte for byte.
    */
   private function stripVolatile(string $html): string {
-    // Form build IDs and CSRF tokens differ per request by design.
-    return (string) preg_replace('/(form_build_id|form_token)[^>]*value="[^"]*"/', '$1', $html);
+    // Form build IDs and CSRF tokens differ per request by design. Normalize
+    // the whole hidden input: besides its value, the build ID also appears in
+    // attributes such as data-drupal-selector (Drupal 12 puts that one before
+    // the name, out of reach of a name-to-value match).
+    return (string) preg_replace('/<input[^>]*name="(form_build_id|form_token)"[^>]*>/', '<input name="$1">', $html);
   }
 
 }
