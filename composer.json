@@ -9,6 +9,6 @@
         "source": "https://git.drupalcode.org/project/magic_login"
     },
     "require": {
-        "drupal/core": "^10.3 || ^11"
+        "drupal/core": "^10.3 || ^11 || ^12"
     }
 }

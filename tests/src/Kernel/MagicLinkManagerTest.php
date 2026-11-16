@@ -5,17 +5,21 @@ declare(strict_types=1);
 namespace Drupal\Tests\magic_login\Kernel;
 
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\magic_login\MagicLinkManager;
 use Drupal\magic_login\MagicLinkManagerInterface;
 use Drupal\user\Entity\User;
 use Drupal\user\UserInterface;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Token lifecycle, rate limiting and auto-registration.
  *
  * @group magic_login
- * @coversDefaultClass \Drupal\magic_login\MagicLinkManager
  */
+#[CoversClass(MagicLinkManager::class)]
+#[Group('magic_login')]
 #[RunTestsInSeparateProcesses]
 final class MagicLinkManagerTest extends KernelTestBase {
 
@@ -44,9 +48,6 @@ final class MagicLinkManagerTest extends KernelTestBase {
 
   /**
    * A freshly issued token validates.
-   *
-   * @covers ::buildUrl
-   * @covers ::validate
    */
   public function testValidTokenResolvesToAccount(): void {
     $account = $this->createAccount('ada@example.com');
@@ -61,8 +62,6 @@ final class MagicLinkManagerTest extends KernelTestBase {
 
   /**
    * A token older than link_expiry is refused.
-   *
-   * @covers ::validate
    */
   public function testExpiredTokenIsRefused(): void {
     $account = $this->createAccount('ada@example.com');
@@ -76,8 +75,6 @@ final class MagicLinkManagerTest extends KernelTestBase {
 
   /**
    * A future-dated token is refused rather than tolerated as clock skew.
-   *
-   * @covers ::validate
    */
   public function testFutureTokenIsRefused(): void {
     $account = $this->createAccount('ada@example.com');
@@ -90,8 +87,6 @@ final class MagicLinkManagerTest extends KernelTestBase {
 
   /**
    * A tampered hash is refused.
-   *
-   * @covers ::validate
    */
   public function testForgedHashIsRefused(): void {
     $account = $this->createAccount('ada@example.com');
@@ -105,8 +100,6 @@ final class MagicLinkManagerTest extends KernelTestBase {
    *
    * This is the single-use guarantee: there is no token store, the login
    * timestamp is an HMAC input.
-   *
-   * @covers ::validate
    */
   public function testTokenIsRetiredByLogin(): void {
     $account = $this->createAccount('ada@example.com');
@@ -125,8 +118,6 @@ final class MagicLinkManagerTest extends KernelTestBase {
 
   /**
    * A password change retires outstanding tokens.
-   *
-   * @covers ::validate
    */
   public function testTokenIsRetiredByPasswordChange(): void {
     $account = $this->createAccount('ada@example.com');
@@ -140,8 +131,6 @@ final class MagicLinkManagerTest extends KernelTestBase {
 
   /**
    * A blocked account cannot be signed in with a token issued while active.
-   *
-   * @covers ::validate
    */
   public function testBlockedAccountIsRefused(): void {
     $account = $this->createAccount('ada@example.com');
@@ -155,8 +144,6 @@ final class MagicLinkManagerTest extends KernelTestBase {
 
   /**
    * Unknown addresses do not create accounts while auto_register is off.
-   *
-   * @covers ::requestLink
    */
   public function testUnknownAddressWithoutAutoRegister(): void {
     $result = $this->manager->requestLink('nobody@example.com');
@@ -167,8 +154,6 @@ final class MagicLinkManagerTest extends KernelTestBase {
 
   /**
    * Unknown addresses create accounts while auto_register is on.
-   *
-   * @covers ::requestLink
    */
   public function testAutoRegisterCreatesPendingAccount(): void {
     $this->config('magic_login.settings')->set('auto_register', TRUE)->save();
@@ -187,8 +172,6 @@ final class MagicLinkManagerTest extends KernelTestBase {
 
   /**
    * The blocked domain list wins over auto-registration.
-   *
-   * @covers ::requestLink
    */
   public function testBlockedDomainPreventsAutoRegister(): void {
     $this->config('magic_login.settings')
@@ -205,8 +188,6 @@ final class MagicLinkManagerTest extends KernelTestBase {
 
   /**
    * A non-empty allow list excludes everything else.
-   *
-   * @covers ::requestLink
    */
   public function testAllowListExcludesOtherDomains(): void {
     $this->config('magic_login.settings')
@@ -227,8 +208,6 @@ final class MagicLinkManagerTest extends KernelTestBase {
 
   /**
    * Username collisions are disambiguated rather than throwing.
-   *
-   * @covers ::requestLink
    */
   public function testUsernameCollisionIsResolved(): void {
     $this->createAccount('ada@example.com', 'ada');
@@ -243,8 +222,6 @@ final class MagicLinkManagerTest extends KernelTestBase {
 
   /**
    * Rate limiting kicks in, and counts unknown addresses too.
-   *
-   * @covers ::requestLink
    */
   public function testEmailRateLimit(): void {
     $this->createAccount('ada@example.com');
@@ -266,8 +243,6 @@ final class MagicLinkManagerTest extends KernelTestBase {
 
   /**
    * Malformed addresses are rejected before any storage or mail work.
-   *
-   * @covers ::requestLink
    */
   public function testInvalidAddress(): void {
     $this->assertSame(MagicLinkManagerInterface::RESULT_INVALID, $this->manager->requestLink('not-an-address'));
@@ -282,9 +257,6 @@ final class MagicLinkManagerTest extends KernelTestBase {
    * A code works once, ignores spacing and address case, is stored hashed.
    *
    * Only an HMAC of the code is kept.
-   *
-   * @covers ::issueCode
-   * @covers ::verifyCode
    */
   public function testCodeLifecycle(): void {
     $account = $this->createAccount('grace@example.com');
@@ -308,8 +280,6 @@ final class MagicLinkManagerTest extends KernelTestBase {
 
   /**
    * Too many wrong tries discard the code; the right one then fails too.
-   *
-   * @covers ::verifyCode
    */
   public function testCodeDiscardedAfterMaxAttempts(): void {
     $account = $this->createAccount('hopper@example.com');
@@ -324,8 +294,6 @@ final class MagicLinkManagerTest extends KernelTestBase {
 
   /**
    * An expired code is refused.
-   *
-   * @covers ::verifyCode
    */
   public function testCodeExpires(): void {
     $account = $this->createAccount('lovelace@example.com');
@@ -342,8 +310,6 @@ final class MagicLinkManagerTest extends KernelTestBase {
 
   /**
    * Signing in by any route retires a pending code, like a link.
-   *
-   * @covers ::verifyCode
    */
   public function testCodeRetiredBySignIn(): void {
     $account = $this->createAccount('turing@example.com');
@@ -356,8 +322,6 @@ final class MagicLinkManagerTest extends KernelTestBase {
 
   /**
    * Asking for a code emails one, leading the subject, that then verifies.
-   *
-   * @covers ::requestLink
    */
   public function testRequestCodeEmailsCode(): void {
     $this->createAccount('knuth@example.com');
@@ -376,8 +340,6 @@ final class MagicLinkManagerTest extends KernelTestBase {
 
   /**
    * The per-address attempt limit refuses even a correct code.
-   *
-   * @covers ::verifyCode
    */
   public function testVerifyRateLimitPerAddress(): void {
     $account = $this->createAccount('hamilton@example.com');

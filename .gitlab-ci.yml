@@ -9,3 +9,7 @@ include:
       - '/includes/include.drupalci.main.yml'
       - '/includes/include.drupalci.variables.yml'
       - '/includes/include.drupalci.workflows.yml'
+
+variables:
+  # Run the tests on the next major (Drupal 12) too.
+  OPT_IN_TEST_NEXT_MAJOR: '1'
