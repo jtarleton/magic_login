@@ -11,6 +11,11 @@
  * Keeps digits only, takes the code out of a pasted sentence ("Your code
  * is: 123456"), and submits the form once the whole code is in.
  *
+ * A code is sent once. The same digits are never sent again (a wrong code
+ * stays wrong), and a code the server just turned down, which comes back
+ * in the field, is left for the person to change: sending it again on page
+ * load would loop until the rate limit.
+ *
  * The code field has focus when the page opens, so the Altcha widget's
  * "check on focus" may never fire; the check is started here as soon as the
  * page loads, and an automatic submit waits for it to finish.
@@ -141,7 +146,9 @@
           const form = input.form;
           const widget = form ? form.querySelector('altcha-widget') : null;
           const paint = boxes(input, length);
-          let sent = false;
+          // The last code sent. A code the server turned down comes back in
+          // a field marked as an error; count it as sent already.
+          let sent = input.classList.contains('error') ? input.value : '';
 
           if (widget && window.customElements) {
             window.customElements
@@ -155,8 +162,8 @@
               input.value = digits;
             }
             paint();
-            if (!sent && digits.length === length && form) {
-              sent = true;
+            if (digits.length === length && digits !== sent && form) {
+              sent = digits;
               input.closest('.magic-login-otp').classList.remove('is-error');
               verified(widget).then(() => {
                 const button = form.querySelector(
@@ -170,10 +177,6 @@
                   button.click();
                 }
               });
-              // Allow another try if the page did not move on.
-              setTimeout(() => {
-                sent = false;
-              }, 4000);
             }
           };
 

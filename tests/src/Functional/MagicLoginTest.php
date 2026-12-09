@@ -161,6 +161,27 @@ final class MagicLoginTest extends BrowserTestBase {
   }
 
   /**
+   * A wrong code comes back as an empty field, and the right one still works.
+   *
+   * The code script submits a full field on page load; a rejected code left
+   * in the field was sent again and again until the rate limit.
+   */
+  public function testWrongCodeClearsField(): void {
+    $account = $this->drupalCreateUser();
+    $code = \Drupal::service('magic_login.link_manager')->issueCode($account);
+    $wrong = str_pad((string) (((int) $code + 1) % 1000000), 6, '0', STR_PAD_LEFT);
+
+    $this->drupalGet('user/login/code');
+    $this->submitForm(['mail' => $account->getEmail(), 'code' => $wrong], 'Sign in');
+    $this->assertSession()->pageTextContains('That code didn’t work');
+    $this->assertSession()->fieldValueEquals('code', '');
+    $this->assertSession()->fieldValueEquals('mail', $account->getEmail());
+
+    $this->submitForm(['code' => $code], 'Sign in');
+    $this->assertTrue($this->isSignedInAs($account));
+  }
+
+  /**
    * Whether the browser session is signed in as the account.
    *
    * BrowserTestBase::drupalUserIsLoggedIn() only knows sessions opened by

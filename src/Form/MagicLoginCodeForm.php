@@ -188,6 +188,9 @@ final class MagicLoginCodeForm extends FormBase {
       // One message for every failure: wrong, expired, used up, rate
       // limited, or no such account.
       $form_state->setErrorByName('code', $this->t('That code didn’t work. Check it and try again, or get a new one. Each code works once, for a few minutes.'));
+      // Show the field empty again. A full code left in it would be sent
+      // again by the script as soon as the page loads.
+      $form['code']['#value'] = '';
       return;
     }
     $form_state->set('magic_login_account', $account);
